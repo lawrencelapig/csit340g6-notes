@@ -77,11 +77,23 @@ function Notes() {
    }
 
 
-  const handleDelete = useCallback((id) => {
-    setNotes(notes.filter((note) => note.id !== id));
-  }, [notes]);
+  const handleDelete = useCallback(async (id) => {
+  try {
+    const res = await fetch(API_URL + '/notes/' + id, {
+      method: 'DELETE',
+    })
 
-  const searchNotes = useMemo(() => {
+    if (!res.ok) {
+      throw new Error('The server answered ' + res.status)
+    }
+
+    setNotes(notes.filter((note) => note.id !== id));
+  } catch (err) {
+    setError(err.message)
+  }
+}, [notes]);
+
+  const visibleNotes = useMemo(() => {
     console.log('filtering')
     return notes.filter((note) =>
       note.title.toLowerCase().includes(search.toLowerCase())
@@ -136,7 +148,7 @@ function Notes() {
       <section className="px-12 py-11">
         <h2 className="mb-6 text-3xl">All notes</h2>
         <ul className="grid grid-cols-3 items-start gap-5">
-          {searchNotes.map((note) => (
+          {visibleNotes.map((note) => (
             <li
               key={note.id}
               className="relative min-h-32 bg-white px-6 py-5 shadow-[0_2px_4px_0_rgba(0,0,0,0.2),0_25px_50px_0_rgba(0,0,0,0.1)]"
@@ -152,7 +164,7 @@ function Notes() {
         </ul>
         {loading && <p className="text-lg text-[#949494]">Loading notes...</p>}
         {error && <p className="text-lg text-[#b83f45]">{error}</p>}
-        {!loading && !error && searchNotes.length === 0 && (
+        {!loading && !error && visibleNotes.length === 0 && (
           <p className="text-lg text-[#949494]">No notes found</p>
         )}
       </section>
